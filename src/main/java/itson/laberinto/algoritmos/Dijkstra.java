@@ -23,7 +23,8 @@ public class Dijkstra {
     private int[] distancia;
     private int[] anterior;
     private boolean[] visitado;
-    private List<String> pasos;
+    private int[] estado;
+    private List<PasoAnimacion> pasos;
     private int salidaMasCercana;
 
     public Dijkstra(Laberinto laberinto) {
@@ -32,6 +33,7 @@ public class Dijkstra {
         this.distancia = new int[n];
         this.anterior = new int[n];
         this.visitado = new boolean[n];
+        this.estado = new int[n];
         this.pasos = new ArrayList<>();
         this.salidaMasCercana = -1;
     }
@@ -40,15 +42,13 @@ public class Dijkstra {
         for (int i = 0; i < distancia.length; i++) {
             distancia[i] = INFINITO;
             anterior[i] = -1;
-            visitado[i] = false;
         }
-        pasos = new ArrayList<>();
-        salidaMasCercana = -1;
         distancia[origen] = 0;
+        estado[origen] = PasoAnimacion.PENDIENTE;
 
         PriorityQueue<NodoDistancia> cola = new PriorityQueue<>();
         cola.add(new NodoDistancia(origen, 0));
-        pasos.add("Paso 0: d" + laberinto.nombre(origen) + " = 0, los demás en infinito | Cola: " + texto(cola));
+        registrar("Paso 0: d" + laberinto.nombre(origen) + " = 0, los demás en infinito | Cola: " + texto(cola), origen);
 
         int paso = 1;
         while (!cola.isEmpty()) {
@@ -58,18 +58,22 @@ public class Dijkstra {
                 continue;
             }
             visitado[u] = true;
+            estado[u] = PasoAnimacion.PROCESADO;
 
             if (laberinto.esSalida(u)) {
                 salidaMasCercana = u;
-                pasos.add("Paso " + paso + ": sale " + laberinto.nombre(u) + " d=" + distancia[u]
-                        + ", es salida y termina | Cola: " + texto(cola));
+                registrar("Paso " + paso + ": sale " + laberinto.nombre(u) + " d=" + distancia[u]
+                        + ", es salida y termina | Cola: " + texto(cola), u);
                 break;
             }
 
+            List<Integer> actualizados = new ArrayList<>();
+            List<Integer> rechazados = new ArrayList<>();
             String relajaciones = "";
             for (Arista arista : laberinto.getGrafo().getAristas(u)) {
                 int v = arista.getDestino();
                 if (visitado[v]) {
+                    rechazados.add(v);
                     continue;
                 }
                 int nueva = distancia[u] + arista.getPeso();
@@ -81,9 +85,12 @@ public class Dijkstra {
                 if (nueva < distancia[v]) {
                     distancia[v] = nueva;
                     anterior[v] = u;
+                    estado[v] = PasoAnimacion.PENDIENTE;
                     cola.add(new NodoDistancia(v, nueva));
+                    actualizados.add(v);
                     relajaciones += " < " + antes + ", se actualiza; ";
                 } else {
+                    rechazados.add(v);
                     relajaciones += " >= " + antes + ", no cambia; ";
                 }
             }
@@ -92,8 +99,15 @@ public class Dijkstra {
             } else {
                 relajaciones = relajaciones.substring(0, relajaciones.length() - 2);
             }
-            pasos.add("Paso " + paso + ": sale " + laberinto.nombre(u) + " d=" + distancia[u]
-                    + " | " + relajaciones.trim() + " | Cola: " + texto(cola));
+            PasoAnimacion p = registrar("Paso " + paso + ": sale " + laberinto.nombre(u) + " d=" + distancia[u]
+                    + " | " + relajaciones.trim() + " | Cola: " + texto(cola), u);
+            for (int v : actualizados) {
+                p.agregarPuedeIr(v);
+            }
+            for (int v : rechazados) {
+                p.agregarNoPuedeIr(v);
+            }
+            p.marcarParedes(laberinto, u);
             paso++;
         }
 
@@ -106,7 +120,34 @@ public class Dijkstra {
             camino.add(0, nodo);
             nodo = anterior[nodo];
         }
+
+        for (int i = 1; i < camino.size(); i++) {
+            List<Integer> parcial = new ArrayList<>(camino.subList(0, i + 1));
+            String texto = "Camino: " + unir(parcial);
+            if (i == camino.size() - 1) {
+                texto += ", costo " + distancia[salidaMasCercana];
+            }
+            PasoAnimacion p = registrar(texto, camino.get(i));
+            p.setCamino(parcial);
+        }
         return camino;
+    }
+
+    private PasoAnimacion registrar(String texto, int actual) {
+        PasoAnimacion p = new PasoAnimacion(PasoAnimacion.DIJKSTRA, texto, actual, estado, distancia);
+        pasos.add(p);
+        return p;
+    }
+
+    private String unir(List<Integer> nodos) {
+        String texto = "";
+        for (int i = 0; i < nodos.size(); i++) {
+            if (i > 0) {
+                texto += " -> ";
+            }
+            texto += laberinto.nombre(nodos.get(i));
+        }
+        return texto;
     }
 
     private String texto(PriorityQueue<NodoDistancia> cola) {
@@ -124,7 +165,7 @@ public class Dijkstra {
         return resultado.trim();
     }
 
-    public List<String> getPasos() {
+    public List<PasoAnimacion> getPasos() {
         return pasos;
     }
 

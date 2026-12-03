@@ -22,20 +22,24 @@ public class OrdenTopologico {
 
     private Laberinto laberinto;
     private int[] color;
+    private int[] posicion;
     private LinkedList<Integer> enVisita;
     private LinkedList<Integer> pila;
-    private List<String> pasos;
+    private List<PasoAnimacion> pasos;
     private int tiempo;
+    private int totalLibres;
     private boolean hayCiclo;
 
     public OrdenTopologico(Laberinto laberinto) {
         this.laberinto = laberinto;
         int n = laberinto.getGrafo().getNumeroNodos();
         this.color = new int[n];
+        this.posicion = new int[n];
         this.enVisita = new LinkedList<>();
         this.pila = new LinkedList<>();
         this.pasos = new ArrayList<>();
         this.tiempo = 0;
+        this.totalLibres = laberinto.contarLibres();
         this.hayCiclo = false;
     }
 
@@ -52,8 +56,16 @@ public class OrdenTopologico {
         tiempo++;
         color[u] = GRIS;
         enVisita.add(u);
-        pasos.add("t=" + tiempo + ": descubre " + laberinto.nombre(u)
-                + " | Visitando: " + texto(enVisita) + " | Pila: " + texto(pila));
+        PasoAnimacion p = registrar("t=" + tiempo + ": descubre " + laberinto.nombre(u)
+                + " | Visitando: " + texto(enVisita) + " | Pila: " + texto(pila), u);
+        for (Arista arista : laberinto.getGrafo().getAristas(u)) {
+            if (color[arista.getDestino()] == BLANCO) {
+                p.agregarPuedeIr(arista.getDestino());
+            } else {
+                p.agregarNoPuedeIr(arista.getDestino());
+            }
+        }
+        p.marcarParedes(laberinto, u);
 
         for (Arista arista : laberinto.getGrafo().getAristas(u)) {
             int v = arista.getDestino();
@@ -68,8 +80,15 @@ public class OrdenTopologico {
         color[u] = NEGRO;
         enVisita.removeLast();
         pila.addFirst(u);
-        pasos.add("t=" + tiempo + ": termina " + laberinto.nombre(u) + " y entra a la pila"
-                + " | Visitando: " + texto(enVisita) + " | Pila: " + texto(pila));
+        posicion[u] = totalLibres - pila.size() + 1;
+        registrar("t=" + tiempo + ": termina " + laberinto.nombre(u) + " y entra a la pila"
+                + " | Visitando: " + texto(enVisita) + " | Pila: " + texto(pila), u);
+    }
+
+    private PasoAnimacion registrar(String texto, int actual) {
+        PasoAnimacion p = new PasoAnimacion(PasoAnimacion.TOPOLOGICO, texto, actual, color, posicion);
+        pasos.add(p);
+        return p;
     }
 
     private String texto(List<Integer> nodos) {
@@ -83,7 +102,7 @@ public class OrdenTopologico {
         return resultado.trim();
     }
 
-    public List<String> getPasos() {
+    public List<PasoAnimacion> getPasos() {
         return pasos;
     }
 
