@@ -5,6 +5,7 @@
 package itson.laberinto;
 
 import itson.laberinto.controller.LaberintoControlador;
+import itson.laberinto.view.Tema;
 import itson.laberinto.view.VentanaLaberinto;
 import javax.swing.SwingUtilities;
 
@@ -18,6 +19,7 @@ public class Main {
         SwingUtilities.invokeLater(new Runnable() {
             @Override
             public void run() {
+                Tema.instalar();
                 LaberintoControlador controlador = new LaberintoControlador();
                 VentanaLaberinto ventana = new VentanaLaberinto(controlador);
                 ventana.setVisible(true);
