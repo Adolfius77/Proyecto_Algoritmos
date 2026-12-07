@@ -594,6 +594,7 @@ public class VentanaLaberinto extends JFrame {
         }
         if (indice == animacion.size() - 1) {
             detener();
+            panelLaberinto.mostrar(controlador.getLaberinto(), controlador.getCamino());
         }
     }
 

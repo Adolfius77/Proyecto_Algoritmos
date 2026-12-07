@@ -98,10 +98,10 @@ public class Laberinto {
                     continue;
                 }
                 if (c + 1 < columnas && libre[f][c + 1]) {
-                    grafo.agregarArista(getNodo(f, c), getNodo(f, c + 1), pesoDerecha[f][c]);
+                    grafo.agregarArista(getNodo(f, c), getNodo(f, c + 1), pesoDerecha[f][c]); // solo derecha
                 }
                 if (f + 1 < filas && libre[f + 1][c]) {
-                    grafo.agregarArista(getNodo(f, c), getNodo(f + 1, c), pesoAbajo[f][c]);
+                    grafo.agregarArista(getNodo(f, c), getNodo(f + 1, c), pesoAbajo[f][c]); // solo abajo
                 }
             }
         }

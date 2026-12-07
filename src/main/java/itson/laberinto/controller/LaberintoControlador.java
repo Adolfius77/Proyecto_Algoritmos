@@ -53,18 +53,29 @@ public class LaberintoControlador {
 
         BFS bfs = new BFS(laberinto);
         boolean hayCamino = bfs.existeCamino();
-        sb.append("\n--- Pasos BFS ---\n");
-        agregarPasos(sb, bfs.getPasos());
 
         OrdenTopologico topologico = new OrdenTopologico(laberinto);
         List<Integer> orden = topologico.ordenar();
-        sb.append("\n--- Pasos orden topológico ---\n");
-        agregarPasos(sb, topologico.getPasos());
 
         Dijkstra dijkstra = null;
         if (hayCamino) {
             dijkstra = new Dijkstra(laberinto);
             camino = dijkstra.caminoMasCorto(entrada);
+        }
+
+        sb.append("\n--- Pasos BFS ---\n");
+        agregarPasos(sb, bfs.getPasos());
+        if (dijkstra != null) {
+            agregarPasos(sb, copiarPasosCamino(dijkstra.getPasos(), PasoAnimacion.BFS));
+        }
+
+        sb.append("\n--- Pasos orden topológico ---\n");
+        agregarPasos(sb, topologico.getPasos());
+        if (dijkstra != null) {
+            agregarPasos(sb, copiarPasosCamino(dijkstra.getPasos(), PasoAnimacion.TOPOLOGICO));
+        }
+
+        if (dijkstra != null) {
             sb.append("\n--- Pasos Dijkstra ---\n");
             agregarPasos(sb, dijkstra.getPasos());
         }
@@ -94,6 +105,24 @@ public class LaberintoControlador {
             }
         }
         resultado = sb.toString();
+    }
+
+    private List<PasoAnimacion> copiarPasosCamino(List<PasoAnimacion> pasos, String algoritmo) {
+        List<PasoAnimacion> copiados = new ArrayList<>();
+        for (PasoAnimacion paso : pasos) {
+            if (paso.getCamino().isEmpty()) {
+                continue;
+            }
+            int[] estado = new int[laberinto.getGrafo().getNumeroNodos()];
+            for (int nodo = 0; nodo < estado.length; nodo++) {
+                estado[nodo] = paso.getEstado(nodo);
+            }
+            PasoAnimacion copia = new PasoAnimacion(algoritmo, paso.getDescripcion(),
+                    paso.getActual(), estado, null);
+            copia.setCamino(new ArrayList<>(paso.getCamino()));
+            copiados.add(copia);
+        }
+        return copiados;
     }
 
     private void agregarPasos(StringBuilder sb, List<PasoAnimacion> pasos) {
